@@ -159,6 +159,68 @@
     footer a:hover {
       text-decoration: underline;
     }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: rgba(18,0,18,.55);
+      -webkit-backdrop-filter: blur(0px);
+      backdrop-filter: blur(0px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .3s ease, backdrop-filter .3s ease, -webkit-backdrop-filter .3s ease, visibility 0s linear .3s;
+    }
+
+    #loader.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: all;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      transition: opacity .3s ease, backdrop-filter .3s ease, -webkit-backdrop-filter .3s ease, visibility 0s;
+    }
+
+    .spinner {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 5px solid rgba(166,76,166,.25);
+      border-top-color: var(--purple-light);
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      color: var(--text);
+      font-size: 1.05rem;
+      letter-spacing: .04em;
+    }
+
+    .bar {
+      width: min(320px, 70vw);
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(166,76,166,.25);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--purple), var(--purple-light));
+      box-shadow: 0 0 12px rgba(166,76,166,.8);
+    }
   </style>
 </head>
 <body>
@@ -251,7 +313,7 @@
           <div class="project-icon"><i class="fa-solid fa-cube"></i></div>
           <div>
             <h3>Chromium Client <span class="badge">Self-host may break</span></h3>
-            <p>MINECRAFT KINDA</p>
+            <p>Minecraft eagler (MOJANG NO SUE PLS) </p>
           </div>
         </a>
       </div>
@@ -266,5 +328,67 @@
       </a>
     </p>
   </footer>
+
+  <div id="loader" aria-hidden="true">
+    <div class="spinner"></div>
+    <div class="loader-text" id="loaderText">Loading...</div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <script>
+    (function () {
+      var loader = document.getElementById("loader");
+      var fill = document.getElementById("barFill");
+      var text = document.getElementById("loaderText");
+      var busy = false;
+      var MIN_MS = 600;
+      var MAX_MS = 2000;
+
+      function reset() {
+        busy = false;
+        loader.classList.remove("active");
+        fill.style.transition = "none";
+        fill.style.width = "0%";
+      }
+
+      function go(url, name) {
+        if (busy) return;
+        busy = true;
+
+        var wait = Math.floor(MIN_MS + Math.random() * (MAX_MS - MIN_MS));
+        text.textContent = "Loading " + name + "...";
+
+        fill.style.transition = "none";
+        fill.style.width = "0%";
+        loader.classList.add("active");
+
+        void fill.offsetWidth;
+
+        fill.style.transition = "width " + wait + "ms linear";
+        fill.style.width = "100%";
+
+        setTimeout(function () {
+          window.location.assign(url);
+        }, wait + 120);
+      }
+
+      document.querySelectorAll("a.project").forEach(function (link) {
+        link.addEventListener("click", function (e) {
+          if (e.defaultPrevented) return;
+          if (e.button !== 0) return;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          var h3 = link.querySelector("h3");
+          var badge = h3.querySelector(".badge");
+          var name = (badge ? h3.textContent.replace(badge.textContent, "") : h3.textContent).trim();
+          go(link.href, name);
+        });
+      });
+
+      window.addEventListener("pageshow", function (e) {
+        if (e.persisted || busy) reset();
+      });
+    })();
+  </script>
 </body>
 </html>
