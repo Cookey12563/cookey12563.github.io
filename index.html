@@ -831,57 +831,180 @@
       var clicks = 0;
       var msgTimer = null;
 
-      var grav = { on: false, raf: 0, items: [], last: 0, timer: 0 };
+      var grav = { on: false, raf: 0, items: [], last: 0, timer: 0, active: null, suppress: false };
+
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      function placeItem(it) {
+        it.el.style.transform = "translate3d(" + (it.x - it.x0) + "px," + (it.y - it.y0) + "px,0)";
+      }
 
       function gravityStep(now) {
         var dt = Math.min(0.033, (now - grav.last) / 1000);
         grav.last = now;
         var floor = window.innerHeight;
+        var wall = window.innerWidth;
         var placed = [];
         grav.items.sort(function (a, b) { return (b.y + b.h) - (a.y + a.h); });
         grav.items.forEach(function (it) {
-          it.vy += 2200 * dt;
-          var ny = it.y + it.vy * dt;
-          var hit = false;
-          if (ny + it.h > floor) {
-            ny = floor - it.h;
-            hit = true;
-          }
-          for (var i = 0; i < placed.length; i++) {
-            var p = placed[i];
-            if (it.x < p.x + p.w && it.x + it.w > p.x && ny + it.h > p.y && ny < p.y + p.h) {
-              ny = p.y - it.h;
+          if (!it.drag) {
+            var prevBottom = it.y + it.h;
+            it.vy += 2200 * dt;
+            it.vx *= 1 - Math.min(1, 0.4 * dt);
+            var nx = it.x + it.vx * dt;
+            var ny = it.y + it.vy * dt;
+            var hit = false;
+            if (nx < 0) {
+              nx = 0;
+              it.vx = -it.vx * 0.4;
+            } else if (nx + it.w > wall) {
+              nx = Math.max(0, wall - it.w);
+              it.vx = -it.vx * 0.4;
+            }
+            if (ny + it.h > floor) {
+              ny = floor - it.h;
               hit = true;
             }
+            var settling = now < it.settle;
+            for (var i = 0; i < placed.length; i++) {
+              var p = placed[i];
+              if (nx < p.x + p.w && nx + it.w > p.x && ny + it.h > p.y && ny < p.y + p.h && (settling || prevBottom <= p.y + 24)) {
+                ny = p.y - it.h;
+                hit = true;
+              }
+            }
+            if (hit) {
+              it.vy = Math.abs(it.vy) > 300 ? -it.vy * 0.3 : 0;
+              it.vx *= Math.max(0, 1 - 8 * dt);
+            }
+            it.x = nx;
+            it.y = ny;
+            placed.push(it);
+            placeItem(it);
           }
-          if (hit) {
-            it.vy = Math.abs(it.vy) > 300 ? -it.vy * 0.3 : 0;
-          }
-          it.y = ny;
-          placed.push(it);
-          it.el.style.transform = "translate3d(0," + (it.y - it.y0) + "px,0)";
         });
         if (grav.on) grav.raf = requestAnimationFrame(gravityStep);
       }
+
+      function itemFor(target) {
+        for (var i = 0; i < grav.items.length; i++) {
+          if (grav.items[i].el.contains(target)) return grav.items[i];
+        }
+        return null;
+      }
+
+      function onDown(e) {
+        if (!grav.on) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        if (panel.contains(e.target)) return;
+        var it = itemFor(e.target);
+        if (!it) return;
+        e.preventDefault();
+        it.drag = {
+          ox: e.clientX - it.x,
+          oy: e.clientY - it.y,
+          sx: e.clientX,
+          sy: e.clientY,
+          moved: false,
+          lx: it.x,
+          ly: it.y,
+          lt: performance.now(),
+          vx: 0,
+          vy: 0
+        };
+        it.vx = 0;
+        it.vy = 0;
+        it.el.style.cursor = "grabbing";
+        try { it.el.setPointerCapture(e.pointerId); } catch (err) {}
+        grav.active = it;
+      }
+
+      function onMove(e) {
+        var it = grav.active;
+        if (!grav.on || !it || !it.drag) return;
+        var d = it.drag;
+        if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 5) d.moved = true;
+        var nx = clamp(e.clientX - d.ox, 0, Math.max(0, window.innerWidth - it.w));
+        var ny = clamp(e.clientY - d.oy, 0, Math.max(0, window.innerHeight - it.h));
+        var now = performance.now();
+        var dtm = Math.max(1, now - d.lt);
+        d.vx = d.vx * 0.5 + ((nx - d.lx) / dtm * 1000) * 0.5;
+        d.vy = d.vy * 0.5 + ((ny - d.ly) / dtm * 1000) * 0.5;
+        d.lx = nx;
+        d.ly = ny;
+        d.lt = now;
+        it.x = nx;
+        it.y = ny;
+        placeItem(it);
+      }
+
+      function onUp() {
+        var it = grav.active;
+        if (!it || !it.drag) return;
+        var d = it.drag;
+        var now = performance.now();
+        var fresh = now - d.lt < 80;
+        it.vx = fresh ? clamp(d.vx, -3500, 3500) : 0;
+        it.vy = fresh ? clamp(d.vy, -3500, 3500) : 0;
+        it.settle = now + 900;
+        if (d.moved) {
+          grav.suppress = true;
+          setTimeout(function () { grav.suppress = false; }, 60);
+        }
+        it.drag = null;
+        it.el.style.cursor = "grab";
+        grav.active = null;
+      }
+
+      document.addEventListener("pointerdown", onDown);
+      document.addEventListener("pointermove", onMove);
+      document.addEventListener("pointerup", onUp);
+      document.addEventListener("pointercancel", onUp);
+      document.addEventListener("click", function (e) {
+        if (grav.suppress) {
+          e.preventDefault();
+          e.stopPropagation();
+          grav.suppress = false;
+        }
+      }, true);
 
       function gravityStart() {
         if (grav.on) return;
         clearTimeout(grav.timer);
         window.scrollTo(0, 0);
         var found = document.querySelectorAll(".avatar, header h1, .tagline, .notice-inner, .section-title, .project, footer p");
+        var begin = performance.now();
         grav.items = [];
         found.forEach(function (el) {
           var r = el.getBoundingClientRect();
           if (r.width === 0 || r.height === 0) return;
-          grav.items.push({ el: el, x: r.left, y: r.top, w: r.width, h: r.height, y0: r.top, vy: 0 });
+          grav.items.push({
+            el: el,
+            x: r.left,
+            y: r.top,
+            x0: r.left,
+            y0: r.top,
+            w: r.width,
+            h: r.height,
+            vx: 0,
+            vy: 0,
+            drag: null,
+            settle: begin + 1500
+          });
         });
         grav.items.forEach(function (it) {
           it.el.style.transition = "none";
           it.el.style.willChange = "transform";
+          it.el.style.touchAction = "none";
+          it.el.style.cursor = "grab";
         });
         document.documentElement.style.overflow = "hidden";
+        document.body.style.userSelect = "none";
+        document.body.style.webkitUserSelect = "none";
         grav.on = true;
-        grav.last = performance.now();
+        grav.last = begin;
         grav.raf = requestAnimationFrame(gravityStep);
       }
 
@@ -889,11 +1012,17 @@
         if (!grav.on) return;
         grav.on = false;
         cancelAnimationFrame(grav.raf);
+        grav.active = null;
         var items = grav.items;
         items.forEach(function (it) {
+          it.drag = null;
           it.el.style.transition = "transform .8s cubic-bezier(.2, .8, .2, 1)";
           it.el.style.transform = "";
+          it.el.style.cursor = "";
+          it.el.style.touchAction = "";
         });
+        document.body.style.userSelect = "";
+        document.body.style.webkitUserSelect = "";
         grav.timer = setTimeout(function () {
           items.forEach(function (it) {
             it.el.style.transition = "";
@@ -952,7 +1081,7 @@
         },
         MM_GRAVITY: {
           name: "Gravity",
-          desc: "Everything on the page drops to the floor",
+          desc: "Everything drops to the floor and can be grabbed and thrown",
           session: true,
           isOn: function () { return grav.on; },
           apply: function (on) {
