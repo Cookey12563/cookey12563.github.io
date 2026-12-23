@@ -71,6 +71,15 @@
         var(--bg);
     }
 
+    html.wiped,
+    html.wiped body {
+      background: #fff !important;
+    }
+
+    html.wiped body > * {
+      display: none !important;
+    }
+
     header {
       padding: 70px 20px 30px;
       text-align: center;
@@ -347,6 +356,15 @@
       border-radius: 999px;
       background: linear-gradient(90deg, var(--purple), var(--purple-light));
       box-shadow: 0 0 12px rgba(var(--light-rgb), .8);
+    }
+
+    #flicker {
+      position: fixed;
+      inset: 0;
+      z-index: 8500;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
     }
 
     .dev-panel {
@@ -722,7 +740,7 @@
     <div class="dev-code">
       <label for="codeInput">Enter code</label>
       <div class="code-row">
-        <input id="codeInput" type="text" placeholder="Enter code here" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" />
+        <input id="codeInput" type="text" placeholder="Enter code here" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" />
         <button id="codeBtn" type="button">Enter</button>
       </div>
       <div class="code-msg" id="codeMsg"></div>
@@ -734,6 +752,8 @@
     <div class="loader-text" id="loaderText">Loading...</div>
     <div class="bar"><div class="bar-fill" id="barFill"></div></div>
   </div>
+
+  <div id="flicker" aria-hidden="true"></div>
 
   <script>
     (function () {
@@ -807,8 +827,120 @@
       var input = document.getElementById("codeInput");
       var btn = document.getElementById("codeBtn");
       var msg = document.getElementById("codeMsg");
+      var flickerEl = document.getElementById("flicker");
       var clicks = 0;
       var msgTimer = null;
+
+      var grav = { on: false, raf: 0, items: [], last: 0, timer: 0 };
+
+      function gravityStep(now) {
+        var dt = Math.min(0.033, (now - grav.last) / 1000);
+        grav.last = now;
+        var floor = window.innerHeight;
+        var placed = [];
+        grav.items.sort(function (a, b) { return (b.y + b.h) - (a.y + a.h); });
+        grav.items.forEach(function (it) {
+          it.vy += 2200 * dt;
+          var ny = it.y + it.vy * dt;
+          var hit = false;
+          if (ny + it.h > floor) {
+            ny = floor - it.h;
+            hit = true;
+          }
+          for (var i = 0; i < placed.length; i++) {
+            var p = placed[i];
+            if (it.x < p.x + p.w && it.x + it.w > p.x && ny + it.h > p.y && ny < p.y + p.h) {
+              ny = p.y - it.h;
+              hit = true;
+            }
+          }
+          if (hit) {
+            it.vy = Math.abs(it.vy) > 300 ? -it.vy * 0.3 : 0;
+          }
+          it.y = ny;
+          placed.push(it);
+          it.el.style.transform = "translate3d(0," + (it.y - it.y0) + "px,0)";
+        });
+        if (grav.on) grav.raf = requestAnimationFrame(gravityStep);
+      }
+
+      function gravityStart() {
+        if (grav.on) return;
+        clearTimeout(grav.timer);
+        window.scrollTo(0, 0);
+        var found = document.querySelectorAll(".avatar, header h1, .tagline, .notice-inner, .section-title, .project, footer p");
+        grav.items = [];
+        found.forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          grav.items.push({ el: el, x: r.left, y: r.top, w: r.width, h: r.height, y0: r.top, vy: 0 });
+        });
+        grav.items.forEach(function (it) {
+          it.el.style.transition = "none";
+          it.el.style.willChange = "transform";
+        });
+        document.documentElement.style.overflow = "hidden";
+        grav.on = true;
+        grav.last = performance.now();
+        grav.raf = requestAnimationFrame(gravityStep);
+      }
+
+      function gravityStop() {
+        if (!grav.on) return;
+        grav.on = false;
+        cancelAnimationFrame(grav.raf);
+        var items = grav.items;
+        items.forEach(function (it) {
+          it.el.style.transition = "transform .8s cubic-bezier(.2, .8, .2, 1)";
+          it.el.style.transform = "";
+        });
+        grav.timer = setTimeout(function () {
+          items.forEach(function (it) {
+            it.el.style.transition = "";
+            it.el.style.willChange = "";
+            it.el.style.transform = "";
+          });
+          document.documentElement.style.overflow = "";
+        }, 900);
+      }
+
+      var flickering = false;
+
+      function runFlicker() {
+        if (flickering) return;
+        flickering = true;
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) {
+          flickerEl.style.transition = "opacity .6s ease";
+          flickerEl.style.opacity = ".85";
+          setTimeout(function () {
+            flickerEl.style.opacity = "0";
+            setTimeout(function () {
+              flickerEl.style.transition = "none";
+              flickering = false;
+            }, 650);
+          }, 1200);
+          return;
+        }
+        var values = [1, 0, 0.9, 0, 0.7, 0, 1, 0.4, 0];
+        var steps = [];
+        for (var i = 0; i < 18; i++) {
+          steps.push({ o: values[Math.floor(Math.random() * values.length)], t: 40 + Math.random() * 190 });
+        }
+        steps.push({ o: 1, t: 600 });
+        steps.push({ o: 0, t: 80 });
+        flickerEl.style.transition = "none";
+        function next(n) {
+          if (n >= steps.length) {
+            flickerEl.style.opacity = "0";
+            flickering = false;
+            return;
+          }
+          flickerEl.style.opacity = steps[n].o;
+          setTimeout(function () { next(n + 1); }, steps[n].t);
+        }
+        next(0);
+      }
 
       var MODS = {
         FOXMODE1: {
@@ -816,6 +948,28 @@
           desc: "Changes background and turns the theme fox orange",
           apply: function (on) {
             document.documentElement.classList.toggle("foxmode", on);
+          }
+        },
+        MM_GRAVITY: {
+          name: "Gravity",
+          desc: "Everything on the page drops to the floor",
+          session: true,
+          isOn: function () { return grav.on; },
+          apply: function (on) {
+            if (on) gravityStart();
+            else gravityStop();
+          }
+        },
+        "DID_SOMEONE_SAY_DOORS/": {
+          name: "Lights Out",
+          desc: "Better hide rush is coming",
+          trigger: function () { runFlicker(); }
+        },
+        "67": {
+          instant: true,
+          run: function () {
+            if (grav.on) gravityStop();
+            document.documentElement.classList.add("wiped");
           }
         }
       };
@@ -844,13 +998,15 @@
 
       function applyAll() {
         state.codes.forEach(function (code) {
-          if (MODS[code]) MODS[code].apply(!!state.on[code]);
+          var mod = MODS[code];
+          if (!mod || mod.trigger || mod.session || mod.instant) return;
+          mod.apply(!!state.on[code]);
         });
       }
 
       function render() {
         list.innerHTML = "";
-        var shown = state.codes.filter(function (c) { return MODS[c]; });
+        var shown = state.codes.filter(function (c) { return MODS[c] && !MODS[c].instant; });
         if (!shown.length) {
           var empty = document.createElement("div");
           empty.className = "dev-empty";
@@ -872,8 +1028,21 @@
               '<span class="track"><span class="thumb"></span></span>' +
             '</label>';
           var box = row.querySelector("input");
-          box.checked = !!state.on[code];
+          if (mod.trigger) box.checked = false;
+          else if (mod.isOn) box.checked = mod.isOn();
+          else box.checked = !!state.on[code];
           box.addEventListener("change", function () {
+            if (mod.trigger) {
+              if (box.checked) {
+                setTimeout(function () { box.checked = false; }, 180);
+                mod.trigger();
+              }
+              return;
+            }
+            if (mod.session) {
+              mod.apply(box.checked);
+              return;
+            }
             state.on[code] = box.checked;
             mod.apply(box.checked);
             save();
@@ -930,11 +1099,17 @@
       function submitCode() {
         var code = input.value.trim().toUpperCase();
         if (!code) return;
-        if (!MODS[code]) {
+        var mod = MODS[code];
+        if (!mod) {
           showMsg("Invalid code", "err");
           input.classList.remove("shake");
           void input.offsetWidth;
           input.classList.add("shake");
+          return;
+        }
+        if (mod.instant) {
+          input.value = "";
+          mod.run();
           return;
         }
         if (state.codes.indexOf(code) > -1) {
@@ -942,8 +1117,12 @@
           return;
         }
         state.codes.push(code);
-        state.on[code] = true;
-        MODS[code].apply(true);
+        if (!mod.trigger && !mod.session) {
+          state.on[code] = true;
+          mod.apply(true);
+        } else if (mod.session) {
+          mod.apply(true);
+        }
         save();
         render();
         input.value = "";
