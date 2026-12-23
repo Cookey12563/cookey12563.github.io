@@ -16,6 +16,12 @@
         document.documentElement.classList.add("notice-closed");
       }
     } catch (err) {}
+    try {
+      var saved = JSON.parse(localStorage.getItem("devPanelState"));
+      if (saved && saved.on && saved.on.FOXMODE1 && saved.codes && saved.codes.indexOf("FOXMODE1") > -1) {
+        document.documentElement.classList.add("foxmode");
+      }
+    } catch (err) {}
   </script>
 
   <style>
@@ -27,6 +33,22 @@
       --card: #1d0d1d;
       --text: #f6eef6;
       --muted: #cbb3cb;
+      --purple-rgb: 128, 0, 128;
+      --light-rgb: 166, 76, 166;
+      --bg-rgb: 18, 0, 18;
+    }
+
+    :root.foxmode {
+      --purple: #d9772b;
+      --purple-light: #f4a24a;
+      --purple-dark: #7a3a0e;
+      --bg: #1a0e05;
+      --card: #26150a;
+      --text: #fff4e8;
+      --muted: #e6cdb3;
+      --purple-rgb: 217, 119, 43;
+      --light-rgb: 244, 162, 74;
+      --bg-rgb: 26, 14, 5;
     }
 
     * { box-sizing: border-box; }
@@ -35,11 +57,18 @@
       margin: 0;
       font-family: "Segoe UI", system-ui, sans-serif;
       background:
-        radial-gradient(circle at 15% 20%, rgba(128,0,128,.45), transparent 45%),
-        radial-gradient(circle at 85% 10%, rgba(166,76,166,.35), transparent 40%),
+        radial-gradient(circle at 15% 20%, rgba(var(--purple-rgb), .45), transparent 45%),
+        radial-gradient(circle at 85% 10%, rgba(var(--light-rgb), .35), transparent 40%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
+    }
+
+    .foxmode body {
+      background:
+        linear-gradient(rgba(var(--bg-rgb), .5), rgba(var(--bg-rgb), .5)),
+        url("foxmode.png") center / cover fixed no-repeat,
+        var(--bg);
     }
 
     header {
@@ -53,8 +82,17 @@
       border-radius: 50%;
       object-fit: cover;
       border: 4px solid var(--purple);
-      box-shadow: 0 0 30px rgba(128,0,128,.65);
+      box-shadow: 0 0 30px rgba(var(--purple-rgb), .65);
       background: #fff;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease;
+    }
+
+    .avatar:active {
+      transform: scale(.94);
     }
 
     h1 {
@@ -89,10 +127,10 @@
       align-items: center;
       gap: 16px;
       padding: 16px 48px 16px 18px;
-      background: linear-gradient(135deg, rgba(128,0,128,.35), rgba(166,76,166,.18));
+      background: linear-gradient(135deg, rgba(var(--purple-rgb), .35), rgba(var(--light-rgb), .18));
       border: 1px solid var(--purple-light);
       border-radius: 16px;
-      box-shadow: 0 0 24px rgba(128,0,128,.45);
+      box-shadow: 0 0 24px rgba(var(--purple-rgb), .45);
       animation: noticeIn .6s ease both;
     }
 
@@ -140,7 +178,7 @@
     }
 
     .notice-close:hover {
-      background: rgba(166,76,166,.3);
+      background: rgba(var(--light-rgb), .3);
       color: white;
     }
 
@@ -150,8 +188,8 @@
     }
 
     @keyframes glow {
-      0%, 100% { box-shadow: 0 0 8px rgba(166,76,166,.5); }
-      50% { box-shadow: 0 0 20px rgba(166,76,166,.95); }
+      0%, 100% { box-shadow: 0 0 8px rgba(var(--light-rgb), .5); }
+      50% { box-shadow: 0 0 20px rgba(var(--light-rgb), .95); }
     }
 
     main {
@@ -184,7 +222,7 @@
       align-items: center;
       padding: 18px;
       background: var(--card);
-      border: 1px solid rgba(166,76,166,.35);
+      border: 1px solid rgba(var(--light-rgb), .35);
       border-radius: 16px;
       text-decoration: none;
       color: inherit;
@@ -194,7 +232,7 @@
     .project:hover {
       transform: translateY(-4px);
       border-color: var(--purple-light);
-      box-shadow: 0 12px 30px rgba(128,0,128,.35);
+      box-shadow: 0 12px 30px rgba(var(--purple-rgb), .35);
     }
 
     .project-icon {
@@ -228,16 +266,16 @@
       font-size: .68rem;
       font-weight: 700;
       text-transform: uppercase;
-      background: rgba(166,76,166,.25);
+      background: rgba(var(--light-rgb), .25);
       color: var(--purple-light);
-      border: 1px solid rgba(166,76,166,.45);
+      border: 1px solid rgba(var(--light-rgb), .45);
     }
 
     footer {
       text-align: center;
       padding: 30px 20px;
       color: var(--muted);
-      border-top: 1px solid rgba(166,76,166,.25);
+      border-top: 1px solid rgba(var(--light-rgb), .25);
     }
 
     footer a {
@@ -258,7 +296,7 @@
       align-items: center;
       justify-content: center;
       gap: 22px;
-      background: rgba(18,0,18,.55);
+      background: rgba(var(--bg-rgb), .55);
       -webkit-backdrop-filter: blur(0px);
       backdrop-filter: blur(0px);
       opacity: 0;
@@ -280,7 +318,7 @@
       width: 56px;
       height: 56px;
       border-radius: 50%;
-      border: 5px solid rgba(166,76,166,.25);
+      border: 5px solid rgba(var(--light-rgb), .25);
       border-top-color: var(--purple-light);
       animation: spin .8s linear infinite;
     }
@@ -299,7 +337,7 @@
       width: min(320px, 70vw);
       height: 8px;
       border-radius: 999px;
-      background: rgba(166,76,166,.25);
+      background: rgba(var(--light-rgb), .25);
       overflow: hidden;
     }
 
@@ -308,13 +346,255 @@
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--purple), var(--purple-light));
-      box-shadow: 0 0 12px rgba(166,76,166,.8);
+      box-shadow: 0 0 12px rgba(var(--light-rgb), .8);
+    }
+
+    .dev-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(340px, 100vw);
+      z-index: 9000;
+      display: flex;
+      flex-direction: column;
+      background: rgba(var(--bg-rgb), .94);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border-left: 1px solid rgba(var(--light-rgb), .55);
+      box-shadow: -10px 0 40px rgba(0, 0, 0, .55);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      transform: translateX(105%);
+      visibility: hidden;
+      transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s;
+    }
+
+    .dev-panel.open {
+      transform: translateX(0);
+      visibility: visible;
+      transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+    }
+
+    .dev-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 18px 16px;
+      border-bottom: 1px solid rgba(var(--light-rgb), .3);
+    }
+
+    .dev-head h2 {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem;
+    }
+
+    .dev-head h2 i {
+      color: var(--purple-light);
+    }
+
+    .dev-x {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease;
+    }
+
+    .dev-x:hover {
+      background: rgba(var(--light-rgb), .3);
+      color: white;
+    }
+
+    .dev-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dev-empty {
+      margin: auto;
+      color: var(--muted);
+      opacity: .45;
+      font-size: .78rem;
+      text-align: center;
+    }
+
+    .mod {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid rgba(var(--light-rgb), .35);
+      border-radius: 14px;
+      animation: noticeIn .35s ease both;
+    }
+
+    .mod-name {
+      font-size: .95rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .mod-desc {
+      color: var(--muted);
+      font-size: .74rem;
+      line-height: 1.35;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      flex: 0 0 56px;
+      width: 56px;
+      height: 30px;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .5);
+      border: 1px solid rgba(var(--light-rgb), .5);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, .55);
+      transition: background .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+
+    .thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(#ffffff, #d8d8d8);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .55);
+      transition: transform .28s cubic-bezier(.3, 1.4, .5, 1);
+    }
+
+    .switch input:checked + .track {
+      background: linear-gradient(90deg, var(--purple), var(--purple-light));
+      border-color: var(--purple-light);
+      box-shadow: 0 0 14px rgba(var(--light-rgb), .75), inset 0 2px 4px rgba(0, 0, 0, .25);
+    }
+
+    .switch input:checked + .track .thumb {
+      transform: translateX(26px);
+    }
+
+    .switch input:focus-visible + .track {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .dev-code {
+      padding: 14px 18px 18px;
+      border-top: 1px solid rgba(var(--light-rgb), .3);
+    }
+
+    .dev-code label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: .7rem;
+    }
+
+    .code-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .code-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 12px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: .95rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text);
+      background: rgba(0, 0, 0, .45);
+      border: 1px solid rgba(var(--light-rgb), .5);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .code-row input::placeholder {
+      color: var(--muted);
+      opacity: .45;
+    }
+
+    .code-row input:focus {
+      border-color: var(--purple-light);
+      box-shadow: 0 0 12px rgba(var(--light-rgb), .45);
+    }
+
+    .code-row button {
+      padding: 0 16px;
+      font-weight: 700;
+      font-size: .8rem;
+      letter-spacing: .08em;
+      color: white;
+      background: linear-gradient(135deg, var(--purple), var(--purple-light));
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .code-row button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(var(--purple-rgb), .5);
+    }
+
+    .code-msg {
+      min-height: 16px;
+      margin-top: 8px;
+      font-size: .7rem;
+      font-weight: 700;
+    }
+
+    .code-msg.ok { color: #7dff9b; }
+    .code-msg.err { color: #ff7d7d; }
+
+    .shake {
+      animation: shake .35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
     }
   </style>
 </head>
 <body>
   <header>
-    <img class="avatar" src="https://avatars.githubusercontent.com/u/110190880?v=4" alt="Cookey12563’s profile picture" />
+    <img class="avatar" id="pfp" role="button" tabindex="0" src="https://avatars.githubusercontent.com/u/110190880?v=4" alt="Cookey12563’s profile picture" />
     <h1>Cookey's Home Page</h1>
     <p class="tagline">
       Welcome! This is a collection of my projects, tools, games, and experiments.
@@ -431,6 +711,24 @@
     </p>
   </footer>
 
+  <aside class="dev-panel" id="devPanel" aria-hidden="true">
+    <div class="dev-head">
+      <h2><i class="fa-solid fa-terminal"></i> Dev Panel</h2>
+      <button class="dev-x" id="devClose" aria-label="Close dev panel"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="dev-list" id="devList"></div>
+
+    <div class="dev-code">
+      <label for="codeInput">Enter code</label>
+      <div class="code-row">
+        <input id="codeInput" type="text" placeholder="^^\/\/&lt;&lt;&gt;&gt;" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" />
+        <button id="codeBtn" type="button">Enter</button>
+      </div>
+      <div class="code-msg" id="codeMsg"></div>
+    </div>
+  </aside>
+
   <div id="loader" aria-hidden="true">
     <div class="spinner"></div>
     <div class="loader-text" id="loaderText">Loading...</div>
@@ -499,6 +797,173 @@
       window.addEventListener("pageshow", function (e) {
         if (e.persisted || busy) reset();
       });
+
+      var STORE = "devPanelState";
+      var CLICKS_NEEDED = 10;
+      var pfp = document.getElementById("pfp");
+      var panel = document.getElementById("devPanel");
+      var devClose = document.getElementById("devClose");
+      var list = document.getElementById("devList");
+      var input = document.getElementById("codeInput");
+      var btn = document.getElementById("codeBtn");
+      var msg = document.getElementById("codeMsg");
+      var clicks = 0;
+      var msgTimer = null;
+
+      var MODS = {
+        FOXMODE1: {
+          name: "Fox Mode",
+          desc: "Changes background and turns the theme fox orange",
+          apply: function (on) {
+            document.documentElement.classList.toggle("foxmode", on);
+          }
+        }
+      };
+
+      function load() {
+        try {
+          var s = JSON.parse(localStorage.getItem(STORE));
+          if (s && typeof s === "object") {
+            return {
+              unlocked: !!s.unlocked,
+              codes: Array.isArray(s.codes) ? s.codes : [],
+              on: s.on && typeof s.on === "object" ? s.on : {}
+            };
+          }
+        } catch (err) {}
+        return { unlocked: false, codes: [], on: {} };
+      }
+
+      var state = load();
+
+      function save() {
+        try {
+          localStorage.setItem(STORE, JSON.stringify(state));
+        } catch (err) {}
+      }
+
+      function applyAll() {
+        state.codes.forEach(function (code) {
+          if (MODS[code]) MODS[code].apply(!!state.on[code]);
+        });
+      }
+
+      function render() {
+        list.innerHTML = "";
+        var shown = state.codes.filter(function (c) { return MODS[c]; });
+        if (!shown.length) {
+          var empty = document.createElement("div");
+          empty.className = "dev-empty";
+          empty.textContent = "No mods unlocked yet";
+          list.appendChild(empty);
+          return;
+        }
+        shown.forEach(function (code) {
+          var mod = MODS[code];
+          var row = document.createElement("div");
+          row.className = "mod";
+          row.innerHTML =
+            '<div class="mod-info">' +
+              '<div class="mod-name">' + mod.name + '</div>' +
+              '<div class="mod-desc">' + mod.desc + '</div>' +
+            '</div>' +
+            '<label class="switch">' +
+              '<input type="checkbox" role="switch" aria-label="' + mod.name + '" />' +
+              '<span class="track"><span class="thumb"></span></span>' +
+            '</label>';
+          var box = row.querySelector("input");
+          box.checked = !!state.on[code];
+          box.addEventListener("change", function () {
+            state.on[code] = box.checked;
+            mod.apply(box.checked);
+            save();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function setPanel(open) {
+        panel.classList.toggle("open", open);
+        panel.setAttribute("aria-hidden", open ? "false" : "true");
+      }
+
+      function togglePanel() {
+        setPanel(!panel.classList.contains("open"));
+      }
+
+      function pfpPress() {
+        if (state.unlocked) {
+          togglePanel();
+          return;
+        }
+        clicks++;
+        if (clicks >= CLICKS_NEEDED) {
+          state.unlocked = true;
+          save();
+          clicks = 0;
+          setPanel(true);
+        }
+      }
+
+      pfp.addEventListener("click", pfpPress);
+      pfp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          pfpPress();
+        }
+      });
+
+      devClose.addEventListener("click", function () {
+        setPanel(false);
+      });
+
+      function showMsg(t, type) {
+        msg.textContent = t;
+        msg.className = "code-msg " + type;
+        clearTimeout(msgTimer);
+        msgTimer = setTimeout(function () {
+          msg.textContent = "";
+          msg.className = "code-msg";
+        }, 2500);
+      }
+
+      function submitCode() {
+        var code = input.value.trim().toUpperCase();
+        if (!code) return;
+        if (!MODS[code]) {
+          showMsg("Invalid code", "err");
+          input.classList.remove("shake");
+          void input.offsetWidth;
+          input.classList.add("shake");
+          return;
+        }
+        if (state.codes.indexOf(code) > -1) {
+          showMsg("Already unlocked", "err");
+          return;
+        }
+        state.codes.push(code);
+        state.on[code] = true;
+        MODS[code].apply(true);
+        save();
+        render();
+        input.value = "";
+        showMsg("Code accepted", "ok");
+      }
+
+      input.addEventListener("input", function () {
+        var pos = input.selectionStart;
+        input.value = input.value.toUpperCase();
+        input.setSelectionRange(pos, pos);
+      });
+
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") submitCode();
+      });
+
+      btn.addEventListener("click", submitCode);
+
+      applyAll();
+      render();
     })();
   </script>
 </body>
