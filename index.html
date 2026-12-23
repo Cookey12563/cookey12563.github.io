@@ -10,6 +10,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="icon" href="https://avatars.githubusercontent.com/u/110190880?v=4" />
 
+  <script>
+    try {
+      if (localStorage.getItem("noticeClosed") === "1") {
+        document.documentElement.classList.add("notice-closed");
+      }
+    } catch (err) {}
+  </script>
+
   <style>
     :root {
       --purple: #800080;
@@ -69,6 +77,10 @@
       max-width: 700px;
       margin: 0 auto 10px;
       padding: 0 20px;
+    }
+
+    .notice-closed .notice {
+      display: none;
     }
 
     .notice-inner {
@@ -438,6 +450,9 @@
 
       noticeClose.addEventListener("click", function () {
         notice.classList.add("hidden");
+        try {
+          localStorage.setItem("noticeClosed", "1");
+        } catch (err) {}
       });
 
       function reset() {
