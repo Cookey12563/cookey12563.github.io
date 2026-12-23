@@ -35,7 +35,7 @@
     }
 
     header {
-      padding: 70px 20px 45px;
+      padding: 70px 20px 30px;
       text-align: center;
     }
 
@@ -63,6 +63,83 @@
       font-size: 1.1rem;
       max-width: 650px;
       margin: 0 auto;
+    }
+
+    .notice {
+      max-width: 700px;
+      margin: 0 auto 10px;
+      padding: 0 20px;
+    }
+
+    .notice-inner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 48px 16px 18px;
+      background: linear-gradient(135deg, rgba(128,0,128,.35), rgba(166,76,166,.18));
+      border: 1px solid var(--purple-light);
+      border-radius: 16px;
+      box-shadow: 0 0 24px rgba(128,0,128,.45);
+      animation: noticeIn .6s ease both;
+    }
+
+    .notice.hidden {
+      display: none;
+    }
+
+    .notice-icon {
+      flex: 0 0 46px;
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      color: white;
+      background: linear-gradient(135deg, var(--purple), var(--purple-light));
+      border-radius: 50%;
+      animation: glow 2.4s ease-in-out infinite;
+    }
+
+    .notice-text strong {
+      display: block;
+      font-size: 1.02rem;
+      margin-bottom: 3px;
+    }
+
+    .notice-text span {
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .notice-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease;
+    }
+
+    .notice-close:hover {
+      background: rgba(166,76,166,.3);
+      color: white;
+    }
+
+    @keyframes noticeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 8px rgba(166,76,166,.5); }
+      50% { box-shadow: 0 0 20px rgba(166,76,166,.95); }
     }
 
     main {
@@ -232,6 +309,19 @@
     </p>
   </header>
 
+  <div class="notice" id="notice" role="status">
+    <div class="notice-inner">
+      <div class="notice-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <div class="notice-text">
+        <strong>No downloads needed!</strong>
+        <span>Everything here runs right in your browser, so there is nothing to install. Just click and play.</span>
+      </div>
+      <button class="notice-close" id="noticeClose" aria-label="Dismiss notice">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
   <main>
     <section>
       <h2 class="section-title"><i class="fa-solid fa-folder-open"></i> My Projects</h2>
@@ -340,9 +430,15 @@
       var loader = document.getElementById("loader");
       var fill = document.getElementById("barFill");
       var text = document.getElementById("loaderText");
+      var notice = document.getElementById("notice");
+      var noticeClose = document.getElementById("noticeClose");
       var busy = false;
       var MIN_MS = 600;
       var MAX_MS = 2000;
+
+      noticeClose.addEventListener("click", function () {
+        notice.classList.add("hidden");
+      });
 
       function reset() {
         busy = false;
